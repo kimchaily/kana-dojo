@@ -67,6 +67,10 @@ const ok = (cond, msg) => { console.log((cond ? '  ok   ' : '  FAIL ') + msg); i
   await p.click('[data-a="lesson"][data-r="a"]');
   await p.click('[data-a="ltrace"]');
   ok(await p.locator('canvas[data-trace]').count() === 1, 'Nachfahr-Feld erscheint in der Lektion');
+  await p.click('.cfb[data-g="あお"]');
+  ok((await p.textContent('.mnemo')).includes('Unterschied'), 'Lektion: Verwechsel-Knopf öffnet den Vergleich');
+  await p.click('[data-a="closestage"]');
+  ok(await p.locator('[data-a="lnext"]').count() >= 1, 'Schliessen führt zurück in die Lektion');
   for (let i = 0; i < 5; i++) await p.click('[data-a="lnext"]');
   for (let i = 0; i < 8; i++) { await p.click('.opt >> nth=0'); await p.click('[data-a="qnext"]'); }
   await p.click('[data-a="closestage"]');
@@ -81,6 +85,11 @@ const ok = (cond, msg) => { console.log((cond ? '  ok   ' : '  FAIL ') + msg); i
   ok(await p.locator('[data-a="closestage"]').count() === 1, 'Kärtchen schreiben: Schliessen bleibt erreichbar');
   await p.click('[data-a="kcgrade"][data-g="0"]');
   await p.click('[data-a="closestage"]');
+  await p.click('[data-a="sel"][data-c="あ"]');
+  await p.click('.detail .cfb[data-g="あお"]');
+  ok((await p.textContent('.stage .mnemo')).includes('Unterschied'), 'Kana-Detail: Verwechsel-Knopf öffnet den Vergleich');
+  await p.click('[data-a="closestage"]');
+  ok(await p.locator('.detail .cfb[data-g="あお"]').count() === 1, 'Schliessen führt zurück zum gewählten Zeichen');
   await p.click('[data-a="sim"][data-g="あお"]');
   ok((await p.textContent('.mnemo')).includes('Unterschied'), 'ähnliche Zeichen zeigen den Unterschied');
   await p.click('[data-a="simdrill"][data-g="あお"]');
