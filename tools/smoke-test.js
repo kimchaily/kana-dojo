@@ -90,6 +90,11 @@ const ok = (cond, msg) => { console.log((cond ? '  ok   ' : '  FAIL ') + msg); i
   ok((await p.textContent('.stage .mnemo')).includes('Unterschied'), 'Kana-Detail: Verwechsel-Knopf öffnet den Vergleich');
   await p.click('[data-a="closestage"]');
   ok(await p.locator('.detail .cfb[data-g="あお"]').count() === 1, 'Schliessen führt zurück zum gewählten Zeichen');
+  p.once('dialog', d => d.accept('Mein *a*-Anker'));
+  await p.click('.detail [data-a="mnnew"][data-c="あ"]');
+  ok((await p.textContent('.detail')).includes('Mein a-Anker'), 'Web-App: eigene Eselsbrücke ersetzt die mitgelieferte');
+  await p.click('.detail [data-a="mnreset"][data-c="あ"]');
+  ok(!(await p.textContent('.detail')).includes('Mein a-Anker'), 'Original-Eselsbrücke lässt sich zurückholen');
   await p.click('[data-a="sim"][data-g="あお"]');
   ok((await p.textContent('.mnemo')).includes('Unterschied'), 'ähnliche Zeichen zeigen den Unterschied');
   await p.click('[data-a="simdrill"][data-g="あお"]');
@@ -283,7 +288,9 @@ const ok = (cond, msg) => { console.log((cond ? '  ok   ' : '  FAIL ') + msg); i
         if (tool === 'create_or_update_file') { if ((F.text != null) && a.sha !== F.sha) return Promise.reject({ code: 'tool_error', message: '409 sha mismatch' });
           F.text = a.content; F.sha = hex(); return Promise.resolve({ content: [{ type: 'text', text: 'ok' }] }); }
         return Promise.reject({ code: 'not_in_manifest' }); } };
-    window.claude = { use: n => Promise.resolve(n === 'mcp' ? mcp : null) };
+    const smp = (input) => Promise.resolve({ text: /Hiragana|hiragana/.test(input) ? '«Ein *A*nker aus Claude.»' : 'x' });
+    smp.json = () => Promise.reject({ code: 'x' });
+    window.claude = { use: n => Promise.resolve(n === 'mcp' ? mcp : n === 'sample' ? smp : null) };
   });
   await actx.route('https://api.github.com/**', r => r.abort());
   const ap = await actx.newPage();
@@ -301,6 +308,9 @@ const ok = (cond, msg) => { console.log((cond ? '  ok   ' : '  FAIL ') + msg); i
   await ap.evaluate(() => document.querySelectorAll('details').forEach(d => d.open = true));
   await ap.click('[data-a="ghtest"]'); await ap.waitForSelector('text=GitHub direkt nicht erreichbar');
   ok(await ap.locator('text=GitHub-Connector erreichbar').count() === 1, 'Artefakt: Verbindungstest meldet Connector');
+  await ap.click('nav button[data-t="kana"]'); await ap.click('[data-a="sel"][data-c="あ"]');
+  await ap.click('.detail [data-a="mnnew"][data-c="あ"]'); await ap.waitForSelector('.detail >> text=Ein Anker aus Claude.');
+  ok(await ap.evaluate(() => window.__kd._test.state().mn['あ|de'].x === 'Ein *A*nker aus Claude.'), 'Artefakt: Claude erstellt eine neue Eselsbrücke (gespeichert, ohne Anführungszeichen)');
   await actx.close();
 
   // 10. Web-App: Repo-Datei über Token (GitHub-API simuliert), gleiche Datei wie im Artefakt.
