@@ -126,6 +126,19 @@ const ok = (cond, msg) => { console.log((cond ? '  ok   ' : '  FAIL ') + msg); i
   await tab('words'); await p.click('[data-a="open"][data-p="rest"]');
   ok((await p.locator('.gram').count()) === 0, 'Einstellung Grammatik aus blendet die Hinweise aus');
   await tab('more'); await p.click('[data-a="set"][data-k="gram"][data-v="1"]');
+  // 5d2. Eselsbrücke für ein einzelnes Wort aus einem Satz (Web-App: selbst schreiben, entfernen mit Rückgängig).
+  await tab('words'); await p.click('[data-a="open"][data-p="shop"]');
+  ok(await p.locator('.wmn [data-a="wmn"][data-w="ikura"]').count() === 1, 'Wortweise Eselsbrücke: Wörter des Satzes sind wählbar');
+  p.once('dialog', d => d.accept('*Iku ra*? Wie viel kostet der Lachs-Rogen?'));
+  await p.click('.wmn > summary >> nth=0');
+  await p.click('.wmn [data-a="wmn"][data-w="ikura"] >> nth=0');
+  ok((await p.textContent('#main')).includes('Wie viel kostet der Lachs-Rogen?'), 'Web-App: eigene Eselsbrücke für ein Wort erscheint am Eintrag');
+  ok(await p.evaluate(() => window.__kd._test.state().mn['w:ikura|de'].x.includes('Lachs')), 'Wort-Eselsbrücke gespeichert (für alle Einträge mit dem Wort)');
+  await p.click('.wmn [data-a="wmndel"][data-w="ikura"] >> nth=0');
+  ok(!(await p.textContent('#main')).includes('Lachs-Rogen') && await p.evaluate(() => { const e = window.__kd._test.state().mn['w:ikura|de']; return e.x === '' && e.t > 0; }), 'Wort-Eselsbrücke entfernt, mit Löschmarke für die Synchronisation');
+  await p.click('#toast [data-a="undo"]');
+  ok((await p.textContent('#main')).includes('Lachs-Rogen'), 'Entfernen lässt sich rückgängig machen');
+  await p.click('[data-a="closepack"]');
 
   // 5e. Suche: Rōmaji ohne Makron, Kana, Bedeutung, Kana-Zeichen, Dialoge.
   const sr = await p.evaluate(() => { const S = window.__kd._test.searchAll, top = q => { const r = S(q); return r.words[0] ? r.words[0].it.r : ''; };
@@ -288,7 +301,7 @@ const ok = (cond, msg) => { console.log((cond ? '  ok   ' : '  FAIL ') + msg); i
         if (tool === 'create_or_update_file') { if ((F.text != null) && a.sha !== F.sha) return Promise.reject({ code: 'tool_error', message: '409 sha mismatch' });
           F.text = a.content; F.sha = hex(); return Promise.resolve({ content: [{ type: 'text', text: 'ok' }] }); }
         return Promise.reject({ code: 'not_in_manifest' }); } };
-    const smp = (input) => Promise.resolve({ text: /Hiragana|hiragana/.test(input) ? '«Ein *A*nker aus Claude.»' : 'x' });
+    const smp = (input) => Promise.resolve({ text: /Hiragana|hiragana/.test(input) ? '«Ein *A*nker aus Claude.»' : /Wort «ikura»/.test(input) ? '«(wie viel): *Iku ra*-Rogen ist teuer.»' : 'x' });
     smp.json = () => Promise.reject({ code: 'x' });
     window.claude = { use: n => Promise.resolve(n === 'mcp' ? mcp : n === 'sample' ? smp : null) };
   });
@@ -311,6 +324,9 @@ const ok = (cond, msg) => { console.log((cond ? '  ok   ' : '  FAIL ') + msg); i
   await ap.click('nav button[data-t="kana"]'); await ap.click('[data-a="sel"][data-c="あ"]');
   await ap.click('.detail [data-a="mnnew"][data-c="あ"]'); await ap.waitForSelector('.detail >> text=Ein Anker aus Claude.');
   ok(await ap.evaluate(() => window.__kd._test.state().mn['あ|de'].x === 'Ein *A*nker aus Claude.'), 'Artefakt: Claude erstellt eine neue Eselsbrücke (gespeichert, ohne Anführungszeichen)');
+  await ap.click('nav button[data-t="words"]'); await ap.click('[data-a="open"][data-p="shop"]');
+  await ap.click('.wmn > summary >> nth=0'); await ap.click('.wmn [data-a="wmn"][data-w="ikura"] >> nth=0'); await ap.waitForSelector('.wmn >> text=ist teuer.');
+  ok(await ap.evaluate(() => window.__kd._test.state().mn['w:ikura|de'].x === '(wie viel): *Iku ra*-Rogen ist teuer.'), 'Artefakt: Claude erstellt eine Eselsbrücke für das gewählte Wort');
   await actx.close();
 
   // 10. Web-App: Repo-Datei über Token (GitHub-API simuliert), gleiche Datei wie im Artefakt.
